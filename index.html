@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>শুনো | Rj Ish</title>
+<meta name="claude:search" content="একটি সহজ বাংলা অনলাইন রেডিও প্লেয়ার। প্লে বোতাম চাপলে গানের তালিকা একটার পর একটা বাজে, ভলিউম ও পরবর্তী গানের বোতাম আছে। দেখতে পুরনো রেডিওর ফ্রিকোয়েন্সি ডায়ালের মতো। ইন্টারনেট রেডিও বা মিউজিক প্লেলিস্ট প্লেয়ার।">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#16202c;--panel:#1f2f40;--line:#33495f;--text:#f1ece1;--muted:#9fb0c2;--amber:#f0a92e;--ink:#16202c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root:not([data-theme="light"]){color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#e9e2d3;--panel:#f7f2e8;--line:#c9bda5;--text:#22262b;--muted:#5d6470;--amber:#b86e00;--ink:#f7f2e8;color-scheme:light}}
+:root[data-theme="dark"]{--bg:#16202c;--panel:#1f2f40;--line:#33495f;--text:#f1ece1;--muted:#9fb0c2;--amber:#f0a92e;--ink:#16202c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Hind Siliguri",system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:20px 14px}
+main{width:100%;max-width:460px}
+h1{font-size:2.2rem;margin:6px 4px 0;font-weight:700;color:var(--amber)}
+.host{margin:0 4px 14px;color:var(--muted)}
+.set{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.dial{position:relative;height:64px;border-bottom:2px solid var(--line);margin-bottom:16px;overflow:hidden}
+.ticks{position:absolute;inset:auto 0 0 0;height:26px;background:repeating-linear-gradient(90deg,var(--line) 0 2px,transparent 2px 14px)}
+.ticks.big{height:40px;background:repeating-linear-gradient(90deg,var(--muted) 0 2px,transparent 2px 70px)}
+.needle{position:absolute;top:0;bottom:0;width:3px;background:var(--amber);left:0;transition:left .5s}
+.freq{position:absolute;top:4px;left:8px;font-size:1.6rem;font-weight:700;color:var(--amber)}
+.now{font-size:.85rem;color:var(--muted);margin:0}
+.title{font-size:1.35rem;font-weight:700;margin:2px 0 12px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--amber)}
+.ctl{display:flex;align-items:center;gap:12px;margin:18px 0 6px}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px}
+#play{background:var(--amber);color:var(--ink);font-weight:700;padding:12px 26px;font-size:1.05rem}
+#next{background:transparent;color:var(--text);border:1px solid var(--line);padding:11px 18px}
+button:focus-visible,input:focus-visible,li:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.vol{display:flex;align-items:center;gap:8px;margin-left:auto;color:var(--muted);font-size:.9rem}
+input[type=range]{width:90px;accent-color:var(--amber)}
+ul{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}
+li{padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+li.on{color:var(--amber);font-weight:600}
+li span{color:var(--muted);font-size:.85rem}
+.note{font-size:.8rem;color:var(--muted);margin:14px 4px 0;line-height:1.5}
+</style>
+</head>
+<body>
+<main>
+<h1>শুনো</h1>
+<p class="host">উপস্থাপনায় Rj Ish</p>
+<div class="set">
+  <div class="dial"><div class="ticks"></div><div class="ticks big"></div><div class="needle" id="needle"></div><div class="freq" id="freq">৯০.০</div></div>
+  <p class="now" id="state">বন্ধ আছে</p>
+  <p class="title" id="title">প্লে চাপুন</p>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="ctl">
+    <button id="play">প্লে</button>
+    <button id="next">পরের গান</button>
+    <label class="vol">ভলিউম <input type="range" id="vol" min="0" max="1" step="0.05" value="0.7"></label>
+  </div>
+  <ul id="list"></ul>
+</div>
+<p class="note">MP3 ফাইলগুলো এই ফাইলের পাশের ফোল্ডারে একই নামে রাখুন: hasnuhana.mp3, tere-sang-yara.mp3, rupali-guitar.mp3।</p>
+</main>
+<script>
+// নতুন গান যোগ করতে একটা লাইন বাড়ান: { name:"গানের নাম", artist:"শিল্পী", src:"ফাইলের-নাম.mp3" }
+var tracks=[
+ { name:"Hasnuhana", artist:"Fossils", src:"hasnuhana.mp3" },
+ { name:"Tere Sang Yara", artist:"Atif Aslam", src:"tere-sang-yara.mp3" },
+ { name:"Rupali Guitar", artist:"LRB", src:"rupali-guitar.mp3" }
+];
+var DURATION=30;
+var ctx=null,gain=null,audio=new Audio(),cur=0,playing=false,timer=null,start=0;
+var $=function(i){return document.getElementById(i)};
+var bn=function(n){return String(n).replace(/\d/g,function(d){return "০১২৩৪৫৬৭৮৯"[d]})};
+function render(){
+  $("list").innerHTML="";
+  tracks.forEach(function(t,i){
+    var li=document.createElement("li");li.tabIndex=0;
+    li.innerHTML="<b>"+t.name+"</b><span>"+t.artist+"</span>";
+    li.className=i===cur?"on":"";
+    li.onclick=function(){load(i,true)};
+    li.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();load(i,true)}};
+    $("list").appendChild(li);
+  });
+  var f=88+cur*4+(cur%2)*0.5;
+  $("freq").textContent=bn(f.toFixed(1));
+  $("needle").style.left=(8+cur*(100/Math.max(tracks.length,1))*0.8)+"%";
+}
+function stopSound(){clearInterval(timer);audio.pause();if(gain){gain.gain.value=0}}
+function load(i,go){
+  stopSound();cur=(i+tracks.length)%tracks.length;render();
+  $("title").textContent=tracks[cur].name;$("prog").style.width="0";
+  if(go)begin();else setPlaying(false);
+}
+function setPlaying(p){playing=p;$("play").textContent=p?"থামান":"প্লে";$("state").textContent=p?"এখন বাজছে":"বন্ধ আছে"}
+function begin(){
+  var t=tracks[cur];setPlaying(true);start=Date.now();
+  if(t.src){audio.src=t.src;audio.volume=+$("vol").value;audio.play().catch(function(){setPlaying(false);$("state").textContent="গান চালানো যায়নি"});
+    audio.onended=function(){load(cur+1,true)};
+    timer=setInterval(function(){if(audio.duration)$("prog").style.width=(audio.currentTime/audio.duration*100)+"%"},300);return}
+  if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();gain=ctx.createGain();gain.connect(ctx.destination)}
+  if(ctx.state==="suspended")ctx.resume();
+  gain.gain.value=+$("vol").value*0.4;
+  var step=0;
+  function tick(){
+    var f=t.notes[step%t.notes.length];step++;
+    var o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=t.wave;o.frequency.value=f;o.connect(g);g.connect(gain);
+    var n=ctx.currentTime;g.gain.setValueAtTime(0.9,n);g.gain.exponentialRampToValueAtTime(0.001,n+t.tempo/1000);
+    o.start(n);o.stop(n+t.tempo/1000);
+  }
+  tick();
+  timer=setInterval(function(){
+    var s=(Date.now()-start)/1000;$("prog").style.width=Math.min(s/DURATION*100,100)+"%";
+    if(s>=DURATION){load(cur+1,true);return}
+    if(Date.now()-start>=step*t.tempo)tick();
+  },60);
+}
+$("play").onclick=function(){if(playing){stopSound();setPlaying(false)}else begin()};
+$("next").onclick=function(){load(cur+1,playing)};
+$("vol").oninput=function(){var v=+this.value;audio.volume=v;if(gain)gain.gain.value=v*0.4};
+render();
+</script>
+</body>
+</html>
